@@ -72,7 +72,7 @@ const ENV=[[1.3,2.7],[-3.1,.7],[5.9,-1.9],[.4,4.3]].map(([a,b])=>({x:a,n:a,a,r:a
 function same(a,b){try{return ENV.every(E=>Math.abs(calc(a,E)-calc(b,E))<1e-7)}catch(e){return false}}
 const txt=s=>String(s||'').trim().replace(/[.!]+$/,'').replace(/[()]/g,'').replace(/\s+/g,' '),eqw=(a,b)=>/[A-ZÁ-Ž]/.test(b)?a===b:a.toLowerCase()===b;
 const words=s=>[...new Set(txt(s).split(/[,;\s]+/).filter(w=>w))];
-const hits=(f,a)=>{const w=words(a),k=f.a.split(',');return{ok:k.filter(x=>w.some(y=>eqw(y,x))).length,extra:w.filter(y=>!/^(s|se|z|v|na|k|a|i|ale|nejen)$/i.test(y)&&!k.some(x=>eqw(y,x))).length,all:k.length}};
+const hits=(f,a)=>{const w=words(a),k=f.a.split(',');return{ok:k.filter(x=>w.some(y=>eqw(y,x))).length,extra:w.filter(y=>!/^(s|se|z|v|na|k|a|i|ale|nejen|nebo)$/i.test(y)&&!k.some(x=>eqw(y,x))).length,all:k.length}};
 function check(f,a){ // vrací [správně, poznámka]
  if(f.t=='m'||f.t=='an')return[a==f.a];if(f.t=='r')return[+a==f.b];
  if(f.t=='o')return[a==f.a];
@@ -80,7 +80,7 @@ function check(f,a){ // vrací [správně, poznámka]
  if(f.t=='z'){const ok=norm(a).replace(/^[a-z]=/,'')==f.a;return[ok,!ok&&Math.abs(num(a)-num(f.a))<1e-9?'Hodnota je správná, ještě ji zapiš jako zlomek v základním tvaru.':'']}
  if(f.t=='t')return[f.a.split(';').some(x=>eqw(txt(a).replace(/\s*([:.])\s*/g,'$1'),x))];
  if(f.t=='w'||f.t=='q'){const h=hits(f,a);return[h.ok==h.all&&!h.extra]}
- if(!same(a,f.a))return[false];const s=norm(a).replace(/\*/g,'');let ok=true,n='';
+ if(f.t=='e')return[f.a.split(';').some(x=>same(a,x))];if(!same(a,f.a))return[false];const s=norm(a).replace(/\*/g,'');let ok=true,n='';
  if(f.t=='s'||f.t=='f'||f.t=='k'){ok=(f.t=='s'?/^-?\([^()]+\)\([^()]+\)$/:f.t=='k'?/^(\(-x\)|-x)\([^()]+\)$|^\([^()]+\)\(-x\)$/:/^-?[a-z\d]+\([^()]+\)$|^\([^()]+\)[a-z]$/).test(s);n='Výraz se rovná správnému, ještě ho zapiš jako '+(f.t=='s'?'součin dvou závorek.':'součin s vytknutým členem.')}
  else if(f.t=='v'){const c=x=>(norm(x).replace(/^[+-]/,'').match(/[+-]/g)||[]).length;ok=!/[()]/.test(s)&&c(a)<=c(f.a);n='Výraz se rovná správnému, ještě ho zjednoduš.'}
  return[ok,ok?'':n]}
@@ -111,7 +111,7 @@ function open(t){if(tid!=t.id||!doc.test){tid=t.id;T=t;Q=t.q;pages={};doc={};for
 function menu(){clearInterval(tick);show('start');del=false;$('reset').textContent='Smazat odpovědi v tomto testu';const w=W(),z=w.zk,c=chyby();$('tn').textContent=T.p+', '+T.t;$('ts').textContent='Rok '+T.r+', '+Q.length+' úloh, 50 bodů';$('cvt').textContent=Object.keys(w.cv.st).length?'Zatím '+total(w.cv)+' z 50 bodů, pokračovat':'Bez časového limitu, s kontrolou, nápovědou a vysvětlením';$('zkt').textContent=z.done?'Hotovo: '+total(z)+' z 50 bodů. Zobrazit výsledek':z.end?'Zkouška běží, pokračovat':T.m+' minut, výsledky až po odevzdání';$('cht').textContent=c.length?'Úlohy k zopakování: '+c.map(i=>Q[i].n).join(', '):'Zatím žádné'}
 function start(m){mode=m;const w=W();if(m=='zk'){if(w.zk.done)return result();if(!w.zk.end){w.zk.end=Date.now()+T.m*60000;w.cur=0}}task(m=='ch'?chyby()[0]:w.cur||0)}
 function navig(){const r=R(),w=W(),L=mode=='ch'?chyby():Q.map((q,i)=>i);if(!L.includes(w.cur))L.push(w.cur),L.sort((a,b)=>a-b);$('nav').style.setProperty('--c',Q.length>16?15:16);$('nav').style.setProperty('--m',Q.length>16?10:8);$('nav').replaceChildren(...L.map(i=>{const b=el('button','',Q[i].n),x=fs(Q[i]);if(exam())b.className=x.every(f=>r.a[f.i])?'fill':'';else if(x.every(f=>r.st[f.i]))b.className=points(Q[i],r)==maxB(Q[i])?'ok':'bad';b.setAttribute('aria-current',i==w.cur);b.setAttribute('aria-label','Úloha '+Q[i].n);b.onclick=()=>task(i);return b}));$('pts').textContent=exam()||mode=='rs'?'':total(r)+' z 50 bodů';return L}
-const pretty=f=>f.t=='an'?(f.a=='A'?'ano':'ne'):f.t=='o'?f.a.replace(/,/g,' – '):f.t=='w'||f.t=='q'?f.a.replace(/,/g,', '):f.t=='t'?f.a.split(';')[0]:f.t=='m'?f.a:f.a.replace(/-/g,'−').replace(/\^2/g,'²').replace(/(\d)\.(\d)/g,'$1,$2')+(f.u?(/^([.°]|krát)/.test(f.u)?'':' ')+f.u:'');
+const pretty=f=>f.t=='an'?(f.a=='A'?'ano':'ne'):f.t=='o'?f.a.replace(/,/g,' – '):f.t=='w'||f.t=='q'?f.a.replace(/,/g,', '):f.t=='t'?f.a.split(';')[0]:f.t=='m'?f.a:f.a.split(';')[0].replace(/-/g,'−').replace(/\^2/g,'²').replace(/(\d)\.(\d)/g,'$1,$2')+(f.u?(/^([.°]|krát)/.test(f.u)?'':' ')+f.u:'');
 // Zlomky pod sebe: 3/4, (a + b)/c, {složený}/{zlomek}
 function mat(e,s){if(tid[0]!='M'){e.append(s);return e}const re=/\{([^{}]*)\}\/\{([^{}]*)\}|(\([^()]*\)|\d*[a-z]|\d+)\/(\([^()]*\)|\d+)/g;let k=0,m;s=s.replace(/\(([^()]*\/[^()]*)\)/g,'\uE000$1\uE001');const T=t=>t.split(/([\uE000\uE001])/).forEach(x=>e.append(x=='\uE000'?el('span','zv','('):x=='\uE001'?el('span','zv',')'):x));while(m=re.exec(s)){if(/[\p{L}\d]/u.test(s[m.index-1]||''))continue;const mi=s[m.index-1]=='−'&&m.index>k;T(s.slice(k,m.index-(mi?1:0)));const z=el('span','zl'),t=[m[1]??m[3],m[2]??m[4]].map(x=>x.replace(/^\(([^()]*)\)$/,'$1'));z.setAttribute('role','img');z.setAttribute('aria-label',t.join(' lomeno '));t.forEach(x=>z.append(mat(el('span'),x)));if(mi){const j=el('span','nz','−');j.append(z);e.append(j)}else e.append(z);k=re.lastIndex}T(s.slice(k));return e}
 // Kresba konstrukce: zadání z PDF, hotové čáry modře, nový krok oranžově
