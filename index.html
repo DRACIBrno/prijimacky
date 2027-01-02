@@ -69,7 +69,9 @@ let D={},tid='',T=null,Q=[],mode='cv',have=new Set(),doc={},pages={},tick=0,del=
 try{D=JSON.parse(localStorage.getItem(KEY))||{};const o=JSON.parse(localStorage.getItem('jpz-ma9a-2026')||'null');if(o&&o.cv&&!D.MA1)D.MA1={cur:o.cur||0,cv:o.cv,zk:o.zk}}catch(e){}
 // Uložení: do localStorage i do databáze zařízení. Novější verze každého testu vyhrává, zápisy zkoušek se vždy sloučí.
 const JS=JSON.stringify,cti=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}},otisk={};
-function slouc(X){for(const k in X){const a=D[k],b=X[k];if(!b||!b.cv)continue;if(!a){D[k]=b;continue}const nove=(b.u||0)>(a.u||0),v=nove?b:a,o=nove?a:b,L=[...(v.log||[])];(o.log||[]).forEach(z=>{if(!L.some(x=>x.id==z.id))L.push(z)});if(L.length){L.sort((x,y)=>x.t-y.t||x.id-y.id);v.log=L}D[k]=v}}
+function slouc(X){for(const k in X){const a=D[k],b=X[k];if(!b||!b.cv)continue;if(!a){D[k]=b;continue}const nove=(b.u||0)>(a.u||0),v=nove?b:a,o=nove?a:b,L=[...(v.log||[])];(o.log||[]).forEach(z=>{if(!L.some(x=>x.id==z.id))L.push(z)});if(L.length){L.sort((x,y)=>x.t-y.t||x.id-y.id);v.log=L}D[k]=v}oprav()}
+// Dřívější verze brala velké písmeno u slov s háčkem či čárkou jako chybu. Takto zapsané výsledky se tu přehodnotí, jen ze špatně na správně.
+function oprav(){TS.forEach(t=>{const w=D[t.id];if(!w||!w.cv)return;[...(w.log||[]),w.zk&&w.zk.done?w.zk:null].forEach(z=>{if(z&&z.st&&z.a)t.q.flatMap(fs).forEach(f=>{if('twq'.includes(f.t)&&z.st[f.i]=='bad'&&z.a[f.i]&&check(f,z.a[f.i])[0])z.st[f.i]='ok'})})})}
 const save=()=>{const w=D[tid];if(w){const z=w.zk,l=z&&z.done&&(w.log||[]).find(x=>x.id==z.zid);if(l){l.a={...z.a};l.st={...z.st}}const o=JS([w.cur,w.cv,w.zk,w.log,w.pap]);if(otisk[tid]!==undefined&&otisk[tid]!=o||!w.u&&otisk[tid]===undefined)w.u=Date.now();otisk[tid]=o}slouc(cti());try{localStorage.setItem(KEY,JS(D))}catch(e){}zaloha()};
 let zt=0;const zaloha=hned=>{clearTimeout(zt);const f=()=>put('stav',JS(D));if(hned)f();else zt=setTimeout(f,400)};
 addEventListener('pagehide',()=>{save();zaloha(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden){save();zaloha(true)}});
@@ -82,7 +84,7 @@ function num(s){s=norm(s).replace(/^[a-zφαω]=/,'').replace(/^o(?=\d)/,'');con
 function calc(src,E){const s=norm(src).replace(/\*/g,'');let p=0;const lit=()=>{if(s[p]=='('){p++;const r=sum();if(s[p++]!=')')throw 0;return r}const m=s.slice(p).match(/^\d+(\.\d+)?/);if(m){p+=m[0].length;return +m[0]}if(s[p] in E)return E[s[p++]];throw 0},pow=()=>{let r=lit();while(s[p]=='^'){p++;r=r**lit()}return r},prod=()=>{let r=pow();for(;;){if(s[p]=='/'){p++;r/=pow()}else if(p<s.length&&/[\d(a-z]/.test(s[p]))r*=pow();else return r}},sum=()=>{let g=1;if(/[+-]/.test(s[p]||''))g=s[p++]=='-'?-1:1;let r=g*prod();while(p<s.length&&/[+-]/.test(s[p])){const o=s[p++],t=prod();r+=o=='-'?-t:t}return r};const r=sum();if(p<s.length)throw 0;return r}
 const ENV=[[1.3,2.7],[-3.1,.7],[5.9,-1.9],[.4,4.3]].map(([a,b])=>({x:a,n:a,a,r:a,k:a,s:a,m:a,p:a,y:b,b,c:b}));
 function same(a,b){try{return ENV.every(E=>Math.abs(calc(a,E)-calc(b,E))<1e-7)}catch(e){return false}}
-const txt=s=>String(s||'').trim().replace(/[.!]+$/,'').replace(/[()]/g,'').replace(/\s+/g,' '),eqw=(a,b)=>/[A-ZÁ-Ž]/.test(b)?a===b:a.toLowerCase()===b;
+const txt=s=>String(s||'').trim().replace(/[.!]+$/,'').replace(/[()]/g,'').replace(/\s+/g,' '),eqw=(a,b)=>b!==b.toLowerCase()?a===b:a.toLowerCase()===b;
 const words=s=>[...new Set(txt(s).split(/[,;\s]+/).filter(w=>w))];
 const hits=(f,a)=>{const w=words(a),k=f.a.split(',');return{ok:k.filter(x=>w.some(y=>eqw(y,x))).length,extra:w.filter(y=>!/^(s|se|z|v|na|k|a|i|ale|nejen|nebo)$/i.test(y)&&!k.some(x=>eqw(y,x))).length,all:k.length}};
 function check(f,a){ // vrací [správně, poznámka]
